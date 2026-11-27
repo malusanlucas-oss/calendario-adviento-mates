@@ -1,0 +1,1310 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calendario de Adviento Matemático · 1.º y 2.º ESO (Comunitat Valenciana)</title>
+  <!-- Tailwind CSS para diseño moderno, limpio y totalmente responsive -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Tipografía Inter y JetBrains Mono para expresiones matemáticas -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background: radial-gradient(circle at top, #102a43 0%, #091929 55%, #06101c 100%);
+      color: #f8fafc;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Fondo sutil de copos de nieve animados en CSS puro */
+    .snow-container {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    .snowflake {
+      position: absolute;
+      top: -20px;
+      color: rgba(255, 255, 255, 0.28);
+      user-select: none;
+      animation: fall linear infinite;
+    }
+
+    @keyframes fall {
+      0% {
+        transform: translateY(-20px) rotate(0deg);
+      }
+      100% {
+        transform: translateY(105vh) rotate(360deg);
+      }
+    }
+
+    /* Fracciones matemáticas limpias y legibles para PDI */
+    .frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 0.25rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.95em;
+      line-height: 1.1;
+    }
+    .frac > span:first-child {
+      border-bottom: 2px solid currentColor;
+      padding: 0 0.35rem 0.1rem;
+    }
+    .frac > span:last-child {
+      padding: 0.1rem 0.35rem 0;
+    }
+
+    .math-box {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Efectos de tarjetas del calendario */
+    .advent-card {
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.22s ease;
+    }
+    .advent-card:not(.locked):hover {
+      transform: translateY(-4px);
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.92); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .modal-animate {
+      animation: popIn 0.22s ease-out forwards;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.45); }
+      50% { box-shadow: 0 0 0 10px rgba(250, 204, 21, 0); }
+    }
+    .today-highlight {
+      animation: pulseGlow 2.4s infinite;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-amber-400 selection:text-slate-900">
+
+  <!-- Capa decorativa de copos de nieve -->
+  <div class="snow-container" id="snowContainer" aria-hidden="true"></div>
+
+  <!-- Contenedor principal -->
+  <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+    <!-- Cabecera principal -->
+    <header class="bg-slate-900/80 backdrop-blur-md border border-slate-700/70 rounded-3xl p-5 sm:p-7 shadow-2xl mb-6">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
+        <div>
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-300 text-xs sm:text-sm font-semibold mb-2">
+            <span>🎄</span>
+            <span>Comunitat Valenciana · Diciembre 2026 · 14 Días Lectivos</span>
+          </div>
+          <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight text-white">
+            Calendario de Adviento <span class="text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-yellow-200 to-emerald-300">Matemático</span>
+          </h1>
+          <p class="text-slate-300 text-sm sm:text-base mt-1.5 max-w-2xl">
+            Repaso interactivo de los <strong>4 primeros temas</strong> (Naturales y divisibilidad, Enteros, Fracciones/Decimales y Proporcionalidad/Álgebra). Resuelve cada día y desbloquea el mensaje secreto de Navidad.
+          </p>
+        </div>
+
+        <!-- Controles superiores: Selector de curso y Modo Docente/Aula -->
+        <div class="flex flex-col sm:flex-row lg:flex-col items-stretch sm:items-center lg:items-end gap-3 shrink-0">
+          <!-- Selector de Curso -->
+          <div class="bg-slate-800/90 p-1.5 rounded-2xl border border-slate-700 flex items-center gap-1" role="group" aria-label="Selector de curso">
+            <button id="btnCourse1" onclick="setCourse('1ESO')" class="px-4 py-2 rounded-xl text-sm font-bold transition-all cursor-pointer">
+              1.º ESO
+            </button>
+            <button id="btnCourse2" onclick="setCourse('2ESO')" class="px-4 py-2 rounded-xl text-sm font-bold transition-all cursor-pointer">
+              2.º ESO
+            </button>
+          </div>
+
+          <!-- Interruptor Modo Docente / Modo Aula -->
+          <div class="flex items-center gap-2.5 bg-slate-800/80 px-3.5 py-2 rounded-2xl border border-slate-700/80">
+            <span class="text-xs font-medium text-slate-300" id="modeLabel">Modo Aula (por fecha)</span>
+            <button id="btnToggleTeacher" onclick="toggleTeacherMode()" type="button" role="switch" aria-checked="false" class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-slate-600 transition-colors duration-200 ease-in-out focus:outline-none">
+              <span id="teacherKnob" class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out translate-x-0"></span>
+            </button>
+            <span class="text-xs font-semibold text-amber-300">Docente</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Barra de Progreso y Código Secreto de Navidad -->
+      <div class="mt-6 pt-5 border-t border-slate-800 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="flex-1">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs sm:text-sm font-semibold uppercase tracking-wider text-slate-300 flex items-center gap-2">
+              <span>🔐 Código Secreto de Navidad</span>
+              <span id="courseBadge" class="px-2 py-0.5 text-xs rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">1.º ESO</span>
+            </span>
+            <span id="progressText" class="text-xs sm:text-sm font-bold text-amber-300">0 / 14 retos completados</span>
+          </div>
+
+          <!-- Casillas de letras del código secreto -->
+          <div id="secretCodeContainer" class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+            <!-- Se genera dinámicamente -->
+          </div>
+        </div>
+
+        <!-- Botón reiniciar y leyenda rápida -->
+        <div class="flex items-center justify-between sm:justify-end gap-3 pt-2 lg:pt-0">
+          <button onclick="openResetModal()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-rose-950/70 text-slate-300 hover:text-rose-200 border border-slate-700 hover:border-rose-700/60 text-xs font-semibold transition-colors cursor-pointer flex items-center gap-1.5">
+            <span>↺</span>
+            <span>Reiniciar progreso</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Leyenda de Temas -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3 mb-6">
+      <div class="bg-slate-900/70 border border-sky-500/30 rounded-2xl px-3.5 py-2.5 flex items-center gap-2.5">
+        <span class="w-3 h-3 rounded-full bg-sky-400 shrink-0"></span>
+        <div class="min-w-0">
+          <p class="text-[11px] uppercase tracking-wider text-sky-300 font-bold">Tema 1</p>
+          <p class="text-xs sm:text-sm text-slate-200 font-medium truncate">Naturales y divisibilidad</p>
+        </div>
+      </div>
+      <div class="bg-slate-900/70 border border-rose-500/30 rounded-2xl px-3.5 py-2.5 flex items-center gap-2.5">
+        <span class="w-3 h-3 rounded-full bg-rose-400 shrink-0"></span>
+        <div class="min-w-0">
+          <p class="text-[11px] uppercase tracking-wider text-rose-300 font-bold">Tema 2</p>
+          <p class="text-xs sm:text-sm text-slate-200 font-medium truncate">Números enteros</p>
+        </div>
+      </div>
+      <div class="bg-slate-900/70 border border-emerald-500/30 rounded-2xl px-3.5 py-2.5 flex items-center gap-2.5">
+        <span class="w-3 h-3 rounded-full bg-emerald-400 shrink-0"></span>
+        <div class="min-w-0">
+          <p class="text-[11px] uppercase tracking-wider text-emerald-300 font-bold">Tema 3</p>
+          <p class="text-xs sm:text-sm text-slate-200 font-medium truncate">Fracciones y decimales</p>
+        </div>
+      </div>
+      <div class="bg-slate-900/70 border border-amber-500/30 rounded-2xl px-3.5 py-2.5 flex items-center gap-2.5">
+        <span class="w-3 h-3 rounded-full bg-amber-400 shrink-0"></span>
+        <div class="min-w-0">
+          <p class="text-[11px] uppercase tracking-wider text-amber-300 font-bold">Tema 4</p>
+          <p class="text-xs sm:text-sm text-slate-200 font-medium truncate">Proporcionalidad y álgebra</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Aviso informativo sobre el calendario escolar de diciembre 2026 -->
+    <div id="modeBanner" class="mb-5 px-4 py-3 rounded-2xl bg-indigo-950/60 border border-indigo-500/30 text-indigo-200 text-xs sm:text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <span>📅</span>
+        <span id="modeBannerText"><strong>Calendario Escolar Diciembre 2026 (CV):</strong> Incluye los 14 días lectivos (puente del 7 y 8 de diciembre festivo). Activa el <strong>Modo Docente</strong> arriba si quieres probar todas las casillas hoy.</span>
+      </div>
+      <span id="simulatedDateBadge" class="text-xs font-mono bg-indigo-900/80 px-2.5 py-1 rounded-lg border border-indigo-400/30 shrink-0"></span>
+    </div>
+
+    <!-- Cuadrícula del Calendario de Adviento (14 días lectivos) -->
+    <main>
+      <div id="calendarGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+        <!-- Tarjetas generadas dinámicamente por JavaScript -->
+      </div>
+    </main>
+
+    <!-- Banner de celebración final al completar las 14 casillas -->
+    <section id="finalVictoryBanner" class="hidden mt-8 bg-gradient-to-r from-emerald-900/90 via-teal-900/90 to-amber-900/90 border-2 border-amber-400/70 rounded-3xl p-6 sm:p-8 text-center shadow-2xl">
+      <div class="text-4xl sm:text-5xl mb-3">🏆🎄✨</div>
+      <h2 class="text-2xl sm:text-3xl font-extrabold text-amber-300 mb-2">¡Misión Completada, Equipo Matemático!</h2>
+      <p class="text-slate-100 text-base sm:text-lg max-w-2xl mx-auto">
+        Habéis descifrado el mensaje secreto completo: <span class="font-mono font-extrabold text-amber-300 bg-slate-950/60 px-3 py-1 rounded-xl border border-amber-400/40">BON NADAL MATES</span>. ¡Felices vacaciones de Navidad!
+      </p>
+    </section>
+
+    <footer class="mt-10 text-center text-xs text-slate-400 pb-4">
+      Calendario de Adviento Matemático · 1.º y 2.º de ESO (Comunitat Valenciana) · Diciembre 2026
+    </footer>
+  </div>
+
+  <!-- MODAL DEL RETO DIARIO -->
+  <div id="challengeModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-animate bg-slate-900 border border-slate-700 rounded-3xl max-w-2xl w-full shadow-2xl overflow-hidden">
+      <!-- Cabecera del Modal -->
+      <div id="modalHeaderBar" class="px-6 py-4 bg-slate-800/90 border-b border-slate-700 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 flex-wrap">
+          <span id="modalDateBadge" class="px-3 py-1 rounded-xl bg-slate-950/70 text-amber-300 font-bold text-xs sm:text-sm border border-amber-400/30">
+            Martes 1 de diciembre
+          </span>
+          <span id="modalTopicBadge" class="px-3 py-1 rounded-xl text-xs sm:text-sm font-bold">
+            Tema 1
+          </span>
+          <span id="modalLevelBadge" class="px-2.5 py-1 rounded-lg bg-slate-700 text-slate-200 text-xs font-semibold">
+            1.º ESO
+          </span>
+        </div>
+        <button onclick="closeChallengeModal()" class="w-9 h-9 rounded-xl bg-slate-700/70 hover:bg-slate-600 text-slate-200 flex items-center justify-center text-lg font-bold cursor-pointer" aria-label="Cerrar ventana">
+          ✕
+        </button>
+      </div>
+
+      <!-- Cuerpo del Modal -->
+      <div class="p-6 sm:p-7">
+        <div class="flex items-start gap-3 mb-4">
+          <span id="modalIcon" class="text-3xl sm:text-4xl shrink-0">🎄</span>
+          <div>
+            <h3 id="modalTitle" class="text-xl sm:text-2xl font-extrabold text-white leading-snug">
+              Título del reto
+            </h3>
+            <p id="modalContext" class="text-xs sm:text-sm text-slate-400 mt-0.5">
+              Contexto navideño en la Comunitat Valenciana
+            </p>
+          </div>
+        </div>
+
+        <!-- Caja con el enunciado matemático -->
+        <div class="bg-slate-950/80 border border-slate-700/90 rounded-2xl p-5 sm:p-6 my-5 text-base sm:text-lg text-slate-100 leading-relaxed shadow-inner" id="modalQuestion">
+          <!-- Enunciado HTML formateado -->
+        </div>
+
+        <!-- Botón y caja de Pista del Elfo -->
+        <div class="mb-5">
+          <button type="button" onclick="toggleHint()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/40 text-amber-300 text-xs sm:text-sm font-semibold transition-colors cursor-pointer">
+            <span>🧝‍♂️</span>
+            <span id="hintBtnText">Ver Pista del Elfo</span>
+          </button>
+          <div id="hintBox" class="hidden mt-3 p-4 rounded-2xl bg-amber-950/40 border border-amber-500/30 text-amber-100 text-sm leading-relaxed">
+            <!-- Texto de pista -->
+          </div>
+        </div>
+
+        <!-- Formulario de respuesta -->
+        <form id="answerForm" onsubmit="checkAnswer(event)" class="space-y-3">
+          <label for="answerInput" class="block text-xs sm:text-sm font-semibold text-slate-300">
+            Introduce tu resultado <span id="formatHelper" class="text-slate-400 font-normal">(ej. 12, -5, 3/4 o 2x+3)</span>:
+          </label>
+          <div class="flex flex-col sm:flex-row gap-3">
+            <input
+              type="text"
+              id="answerInput"
+              autocomplete="off"
+              placeholder="Escribe aquí la respuesta..."
+              class="flex-1 px-4 py-3 rounded-2xl bg-slate-800 border-2 border-slate-600 focus:border-amber-400 focus:outline-none text-white font-mono text-base sm:text-lg placeholder:text-slate-500"
+            />
+            <button
+              type="submit"
+              class="px-6 py-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-slate-950 font-extrabold text-sm sm:text-base shadow-lg shadow-emerald-950/50 transition-all cursor-pointer shrink-0"
+            >
+              Comprobar ✓
+            </button>
+          </div>
+        </form>
+
+        <!-- Zona de feedback al comprobar -->
+        <div id="feedbackBox" class="hidden mt-4 p-4 rounded-2xl border text-sm sm:text-base font-medium">
+          <!-- Mensaje de éxito o error -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE CONFIRMACIÓN PARA REINICIAR PROGRESO (sin usar confirm()) -->
+  <div id="resetModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm" role="dialog" aria-modal="true">
+    <div class="modal-animate bg-slate-900 border border-slate-700 rounded-3xl max-w-md w-full p-6 shadow-2xl">
+      <div class="text-3xl mb-2">⚠️</div>
+      <h3 class="text-xl font-bold text-white mb-2">¿Reiniciar el progreso de clase?</h3>
+      <p class="text-sm text-slate-300 mb-6">
+        Se borrarán las casillas completadas y las letras desbloqueadas del código secreto para el curso actual (<strong id="resetCourseName">1.º ESO</strong>).
+      </p>
+      <div class="flex items-center justify-end gap-3">
+        <button onclick="closeResetModal()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-semibold cursor-pointer">
+          Cancelar
+        </button>
+        <button onclick="confirmResetProgress()" class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-bold cursor-pointer">
+          Sí, reiniciar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE ACCESO PROTEGIDO AL MODO DOCENTE -->
+  <div id="teacherPinModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="pinModalTitle">
+    <div class="modal-animate bg-slate-900 border border-amber-400/50 rounded-3xl max-w-md w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-3">
+        <span class="px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-300 text-xs font-bold">
+          🔒 Acceso restringido
+        </span>
+        <button type="button" onclick="closeTeacherPinModal()" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center font-bold cursor-pointer" aria-label="Cerrar">
+          ✕
+        </button>
+      </div>
+      <h3 id="pinModalTitle" class="text-xl font-extrabold text-white mb-1.5">Activar Modo Docente</h3>
+      <p class="text-sm text-slate-300 mb-4">
+        Introduce el código de acceso del profesorado para desbloquear todas las casillas y ver las soluciones.
+      </p>
+      <form onsubmit="submitTeacherPin(event)" class="space-y-4">
+        <div>
+          <label for="teacherPinInput" class="block text-xs font-semibold text-slate-300 mb-1.5">Código docente:</label>
+          <input
+            type="password"
+            id="teacherPinInput"
+            inputmode="numeric"
+            autocomplete="off"
+            placeholder=""
+            class="w-full px-4 py-3 rounded-2xl bg-slate-800 border-2 border-slate-600 focus:border-amber-400 focus:outline-none text-white font-mono text-lg tracking-widest"
+          />
+        </div>
+        <div id="teacherPinError" class="hidden p-3 rounded-xl bg-rose-950/75 border border-rose-500/50 text-rose-200 text-xs font-semibold">
+          ❌ Código incorrecto. Inténtalo de nuevo.
+        </div>
+        <div class="flex items-center justify-end gap-3 pt-1">
+          <button type="button" onclick="closeTeacherPinModal()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-semibold cursor-pointer">
+            Cancelar
+          </button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-sm font-extrabold cursor-pointer">
+            Desbloquear
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * DATOS DEL CALENDARIO DE ADVIENTO MATEMÁTICO - DICIEMBRE 2026 (CV)
+     * 14 días lectivos reales en la Comunitat Valenciana:
+     * Semana 1: Martes 1, Miércoles 2, Jueves 3, Viernes 4
+     * (Lunes 7 no lectivo / puente y Martes 8 Inmaculada Concepción festivo)
+     * Semana 2: Miércoles 9, Jueves 10, Viernes 11
+     * Semana 3: Lunes 14, Martes 15, Miércoles 16, Jueves 17, Viernes 18
+     * Semana 4: Lunes 21, Martes 22 (último día lectivo antes de Navidad)
+     *
+     * Mensaje Secreto de 14 caracteres (sin contar espacios): "BON NADAL MATES"
+     * ============================================================================
+     */
+
+    const TOPIC_META = {
+      1: {
+        name: "Tema 1 · Naturales y divisibilidad",
+        shortName: "T1 · Naturales",
+        badgeClass: "bg-sky-500/20 text-sky-300 border border-sky-400/40",
+        accentBorder: "border-sky-500/40 hover:border-sky-400",
+        dotColor: "bg-sky-400"
+      },
+      2: {
+        name: "Tema 2 · Números enteros",
+        shortName: "T2 · Enteros",
+        badgeClass: "bg-rose-500/20 text-rose-300 border border-rose-400/40",
+        accentBorder: "border-rose-500/40 hover:border-rose-400",
+        dotColor: "bg-rose-400"
+      },
+      3: {
+        name: "Tema 3 · Fracciones y decimales",
+        shortName: "T3 · Fracciones",
+        badgeClass: "bg-emerald-500/20 text-emerald-300 border border-emerald-400/40",
+        accentBorder: "border-emerald-500/40 hover:border-emerald-400",
+        dotColor: "bg-emerald-400"
+      },
+      4: {
+        name: "Tema 4 · Proporcionalidad y álgebra",
+        shortName: "T4 · Proporc./Álgebra",
+        badgeClass: "bg-amber-500/20 text-amber-300 border border-amber-400/40",
+        accentBorder: "border-amber-500/40 hover:border-amber-400",
+        dotColor: "bg-amber-400"
+      }
+    };
+
+    // Helper visual para escribir fracciones limpias en HTML
+    function frac(num, den) {
+      return `<span class="frac"><span>${num}</span><span>${den}</span></span>`;
+    }
+
+    const ADVENT_DAYS = [
+      {
+        id: 1,
+        dayNum: 1,
+        weekday: "Martes",
+        dateLabel: "Martes 1 de diciembre",
+        isoDate: "2026-12-01",
+        topic: 1,
+        icon: "💡",
+        secretChar: "B",
+        wordBreakAfter: false,
+        "1ESO": {
+          title: "Encendido de luces en la Plaza del Ayuntamiento",
+          context: "Preparativos navideños en València",
+          question: `Para decorar la plaza se han colocado guirnaldas LED. Calcula cuántas bombillas encendidas quedan tras revisar el cuadro eléctrico:<br><div class="mt-3 p-3 rounded-xl bg-slate-900 text-amber-200 math-box text-center text-lg sm:text-xl">120 + 15 · (8 − 3) − 45 : 5</div>`,
+          hint: "Recuerda la jerarquía de operaciones: primero resuelve el paréntesis (8 − 3), después realiza la multiplicación y la división, y por último suma y resta de izquierda a derecha.",
+          answers: ["186"],
+          formatHint: "Número entero"
+        },
+        "2ESO": {
+          title: "Sincronización de luces en la Explanada de Alicante",
+          context: "Mínimo común múltiplo en el alumbrado festivo",
+          question: `En el paseo de la Explanada hay tres arcos de luces navideñas que parpadean cada <strong>12 segundos</strong>, <strong>18 segundos</strong> y <strong>24 segundos</strong>. Si acaban de encenderse los tres a la vez a las 19:00 h, ¿cuántos <strong>segundos</strong> pasarán hasta que vuelvan a coincidir exactamente?`,
+          hint: "Descompón 12, 18 y 24 en factores primos y calcula el mínimo común múltiplo (m.c.m.) tomando factores comunes y no comunes al mayor exponente.",
+          answers: ["72"],
+          formatHint: "Número de segundos"
+        }
+      },
+      {
+        id: 2,
+        dayNum: 2,
+        weekday: "Miércoles",
+        dateLabel: "Miércoles 2 de diciembre",
+        isoDate: "2026-12-02",
+        topic: 2,
+        icon: "🌡️",
+        secretChar: "O",
+        wordBreakAfter: false,
+        "1ESO": {
+          title: "Contraste térmico: Morella frente a la costa",
+          context: "Números enteros y cambios de temperatura",
+          question: `A las 7:00 de la mañana en Morella (Castellón) el termómetro marcaba <strong>−4 °C</strong>. Al mediodía la temperatura subió <strong>11 °C</strong>, y al anochecer volvió a bajar <strong>9 °C</strong>. ¿Qué temperatura (en °C) marcaba al anochecer?`,
+          hint: "Plantea la operación con números enteros: (−4) + (+11) − (+9). Si subes 11 desde −4 llegas a +7; ahora baja 9 grados más.",
+          answers: ["-2", "−2"],
+          formatHint: "Número entero con su signo (ej. -2)"
+        },
+        "2ESO": {
+          title: "Cámara frigorífica de helados y turrones",
+          context: "Operaciones combinadas con potencias de enteros",
+          question: `Resuelve la siguiente operación combinada con números enteros:<br><div class="mt-3 p-3 rounded-xl bg-slate-900 text-rose-200 math-box text-center text-lg sm:text-xl">(−3)<sup>3</sup> + 24 : (−6) − (−2) · 5</div>`,
+          hint: "Cuidado con los signos: (−3)³ = −27. Luego divide 24 : (−6) = −4 y calcula (−2) · 5 = −10, sin olvidar el signo menos que va delante del paréntesis.",
+          answers: ["-21", "−21"],
+          formatHint: "Número entero con signo"
+        }
+      },
+      {
+        id: 3,
+        dayNum: 3,
+        weekday: "Jueves",
+        dateLabel: "Jueves 3 de diciembre",
+        isoDate: "2026-12-03",
+        topic: 3,
+        icon: "🍫",
+        secretChar: "N",
+        wordBreakAfter: true,
+        "1ESO": {
+          title: "Tableta de turrón de Jijona a partes iguales",
+          context: "Suma y resta de fracciones",
+          question: `En una merienda navideña, Marta se come ${frac(1, 4)} de una tableta de turrón de Jijona y su hermano Pau se come ${frac(2, 5)}. ¿Qué <strong>fracción irreducible</strong> de la tableta queda sin comer?`,
+          hint: "Suma primero lo que se han comido reduciendo a común denominador (m.c.m. de 4 y 5 es 20). Después réstaselo a la tableta entera (20/20).",
+          answers: ["7/20"],
+          formatHint: "Fracción irreducible (ej. 7/20)"
+        },
+        "2ESO": {
+          title: "Reparto de peladillas de Alcoy",
+          context: "Operaciones combinadas con fracciones",
+          question: `Calcula y simplifica hasta obtener la <strong>fracción irreducible</strong>:<br><div class="mt-3 p-3 rounded-xl bg-slate-900 text-emerald-200 math-box text-center text-lg sm:text-xl">(${frac(2, 3)} − ${frac(1, 6)}) : ${frac(5, 4)} + ${frac(1, 2)}</div>`,
+          hint: "Primero haz la resta del paréntesis (2/3 = 4/6). Después divide fracciones multiplicando en cruz y por último suma 1/2.",
+          answers: ["9/10", "0.9", "0,9"],
+          formatHint: "Fracción irreducible (ej. 9/10)"
+        }
+      },
+      {
+        id: 4,
+        dayNum: 4,
+        weekday: "Viernes",
+        dateLabel: "Viernes 4 de diciembre",
+        isoDate: "2026-12-04",
+        topic: 4,
+        icon: "🎁",
+        secretChar: "N",
+        wordBreakAfter: false,
+        "1ESO": {
+          title: "Descuento pre-navideño en Castellón",
+          context: "Porcentajes aplicados a compras",
+          question: `En una librería de Castellón de la Plana, un juego de lógica matemática cuesta <strong>25 €</strong>, pero hoy tiene un <strong>20 % de descuento</strong>. ¿Cuántos euros pagarás finalmente por el juego?`,
+          hint: "Calcula el 20 % de 25 € (recuerda que el 20 % equivale a dividir entre 5) y réstalo al precio original.",
+          answers: ["20", "20€", "20 €"],
+          formatHint: "Cantidad en euros"
+        },
+        "2ESO": {
+          title: "Decorando el instituto antes del puente",
+          context: "Proporcionalidad inversa",
+          question: `Si <strong>6 alumnos</strong> tardan <strong>4 horas</strong> en decorar el vestíbulo del instituto con motivos navideños, ¿cuántas <strong>horas</strong> tardarán <strong>8 alumnos</strong> trabajando exactamente al mismo ritmo?`,
+          hint: "A más alumnos trabajando, menos tiempo tardarán: es proporcionalidad inversa. Multiplica 6 · 4 y divide el resultado entre 8.",
+          answers: ["3"],
+          formatHint: "Número de horas"
+        }
+      },
+      {
+        id: 5,
+        dayNum: 9,
+        weekday: "Miércoles",
+        dateLabel: "Miércoles 9 de diciembre",
+        isoDate: "2026-12-09",
+        topic: 1,
+        icon: "🎀",
+        secretChar: "A",
+        wordBreakAfter: false,
+        "1ESO": {
+          title: "Lazos dorados para el árbol de clase",
+          context: "Máximo común divisor (m.c.d.)",
+          question: `Tenemos dos cintas navideñas, una roja de <strong>36 cm</strong> y otra dorada de <strong>48 cm</strong>. Queremos cortarlas en trozos iguales lo más largos posible sin que sobre nada. ¿Cuántos <strong>centímetros</strong> medirá cada trozo?`,
+          hint: "Buscamos el divisor común más grande de 36 y 48, es decir, el m.c.d.(36, 48).",
+          answers: ["12"],
+          formatHint: "Medida en cm"
+        },
+        "2ESO": {
+          title: "Cajas de mantecados en el obrador",
+          context: "Potencias y raíces exactas",
+          question: `Resuelve la siguiente expresión con potencias y raíz cuadrada:<br><div class="mt-3 p-3 rounded-xl bg-slate-900 text-sky-200 math-box text-center text-lg sm:text-xl">2<sup>4</sup> + √81 · 3 − 5<sup>2</sup></div>`,
+          hint: "Calcula primero cada potencia y raíz: 2⁴ = 16, √81 = 9 y 5² = 25. Luego multiplica 9 · 3 antes de sumar y restar.",
+          answers: ["18"],
+          formatHint: "Número natural"
+        }
+      },
+      {
+        id: 6,
+        dayNum: 10,
+        weekday: "Jueves",
+        dateLabel: "Jueves 10 de diciembre",
+        isoDate: "2026-12-10",
+        topic: 2,
+        icon: "⛷️",
+        secretChar: "D",
+        wordBreakAfter: false,
+        "1ESO": {
+          title: "Excursión al Penyagolosa",
+          context: "Operaciones con números enteros",
+          question: `Calcula el valor numérico de la siguiente expresión con números enteros:<br><div class="mt-3 p-3 rounded-xl bg-slate-900 text-rose-200 math-box text-center text-lg sm:text-xl">(−8) + (+14) − (−5) + (−9)</div>`,
+          hint: "Recuerda que restar un número negativo equivale a sumar su opuesto: −(−5) = +5. Agrupa positivos por un lado y negativos por otro.",
+          answers: ["2", "+2"],
+          formatHint: "Número entero"
+        },
+        "2ESO": {
+          title: "Balance de la rifa solidaria de Navidad",
+          context: "Jerarquía con enteros y corchetes",
+          question: `Calcula el resultado exacto:<br><div class="mt-3 p-3 rounded-xl bg-slate-900 text-rose-200 math-box text-center text-lg sm:text-xl">−15 − [ (−4) · 3 + 18 : (−2) ]</div>`,
+          hint: "Resuelve primero el interior del corchete: (−4)·3 = −12 y 18:(−2) = −9. Súmalos (−21) y luego aplica el signo menos de delante del corchete.",
+          answers: ["6", "+6"],
+          formatHint: "Número entero"
+        }
+      },
+      {
+        id: 7,
+        dayNum: 11,
+        weekday: "Viernes",
+        dateLabel: "Viernes 11 de diciembre",
+        isoDate: "2026-12-11",
+        topic: 3,
+        icon: "🍊",
+        secretChar: "A",
+        wordBreakAfter: false,
+        "1ESO": {
+          title: "Cesta de naranjas y clementinas de la Ribera",
+          context: "Fracción de una cantidad",
+          question: `Un agricultor de Carcaixent prepara una caja con <strong>60 clementinas</strong>. Si ${frac(3, 5)} partes son para regalar a la escuela y el resto para su familia, ¿cuántas clementinas se queda <strong>su familia</strong>?`,
+          hint: "Calcula primero 3/5 de 60 (divide 60 entre 5 y multiplica por 3), y después resta ese resultado al total de 60 clementinas.",
+          answers: ["24"],
+          formatHint: "Número de clementinas"
+        },
+        "2ESO": {
+          title: "Receta de rosigones tradicionales",
+          context: "Números decimales y fracciones",
+          question: `Para hacer rosigones usamos <strong>0,75 kg</strong> de almendra molida, <strong>0,4 kg</strong> de azúcar y <strong>${frac(1, 5)} kg</strong> de harina. ¿Cuántos <strong>kilogramos</strong> pesan en total estos tres ingredientes?`,
+          hint: "Convierte la fracción 1/5 a número decimal (1 : 5 = 0,2) y suma las tres cantidades decimales.",
+          answers: ["1.35", "1,35", "27/20"],
+          formatHint: "Número decimal (ej. 1,35)"
+        }
+      },
+      {
+        id: 8,
+        dayNum: 14,
+        weekday: "Lunes",
+        dateLabel: "Lunes 14 de diciembre",
+        isoDate: "2026-12-14",
+        topic: 4,
+        icon: "🎶",
+        secretChar: "L",
+        wordBreakAfter: true,
+        "1ESO": {
+          title: "Entradas para el concierto de Nadales",
+          context: "Proporcionalidad directa (reducción a la unidad)",
+          question: `Si <strong>4 entradas</strong> para el concierto benéfico de villancicos cuestan <strong>18 €</strong>, ¿cuántos <strong>euros</strong> costarán <strong>6 entradas</strong>?`,
+          hint: "Averigua primero cuánto cuesta 1 sola entrada dividiendo 18 : 4 = 4,50 €, y multiplica después por 6.",
+          answers: ["27", "27€", "27 €"],
+          formatHint: "Cantidad en euros"
+        },
+        "2ESO": {
+          title: "Fórmula mágica del trineo",
+          context: "Valor numérico de una expresión algebraica",
+          question: `Calcula el valor numérico de la expresión algebraica <strong class="math-box text-amber-200">3x<sup>2</sup> − 2x + 5</strong> cuando <strong class="math-box text-amber-200">x = −2</strong>.`,
+          hint: "Sustituye la x por (−2) con paréntesis: 3·(−2)² − 2·(−2) + 5. Recuerda que (−2)² = +4.",
+          answers: ["21"],
+          formatHint: "Número entero"
+        }
+      },
+      {
+        id: 9,
+        dayNum: 15,
+        weekday: "Martes",
+        dateLabel: "Martes 15 de diciembre",
+        isoDate: "2026-12-15",
+        topic: 1,
+        icon: "⭐",
+        secretChar: "M",
+        wordBreakAfter: false,
+        "1ESO": {
+          title: "Estrellas de papel en el aula",
+          context: "Criterios de divisibilidad y múltiplos",
+          question: `Queremos guardar <strong>entre 40 y 55 estrellas</strong> de papel en bolsas de <strong>6 estrellas</strong> sin que sobre ninguna, y también poder guardarlas en bolsas de <strong>9 estrellas</strong> sin que sobre ninguna. ¿Cuántas estrellas tenemos?`,
+          hint: "Busca un número entre 40 y 55 que sea múltiplo de 6 y de 9 al mismo tiempo (múltiplo de su m.c.m.).",
+          answers: ["54"],
+          formatHint: "Número de estrellas"
+        },
+        "2ESO": {
+          title: "La clave secreta del belén",
+          context: "Descomposición factorial y divisores",
+          question: `¿Cuántos <strong>divisores positivos en total</strong> tiene el número <strong>36</strong>?`,
+          hint: "Puedes enumerarlos por parejas (1 y 36, 2 y 18...) o descomponer 36 = 2² · 3² y multiplicar (exponente + 1) · (exponente + 1).",
+          answers: ["9"],
+          formatHint: "Cantidad de divisores"
+        }
+      },
+      {
+        id: 10,
+        dayNum: 16,
+        weekday: "Miércoles",
+        dateLabel: "Miércoles 16 de diciembre",
+        isoDate: "2026-12-16",
+        topic: 2,
+        icon: "🏔️",
+        secretChar: "A",
+        wordBreakAfter: false,
+        "1ESO": {
+          title: "Ascensor del centro comercial",
+          context: "Sumas y restas de números enteros",
+          question: `Un cliente aparca su coche en el sótano <strong>−3</strong> de un centro comercial de Elche. Sube <strong>7 plantas</strong> para comprar un regalo, baja <strong>2 plantas</strong> a por turrón y luego sube <strong>4 plantas</strong> a la cafetería. ¿En qué planta está?`,
+          hint: "Escribe el recorrido paso a paso: −3 + 7 − 2 + 4.",
+          answers: ["6", "+6"],
+          formatHint: "Número de planta"
+        },
+        "2ESO": {
+          title: "Reto de potencias y signos",
+          context: "Multiplicación y división de enteros",
+          question: `Calcula el valor exacto de:<br><div class="mt-3 p-3 rounded-xl bg-slate-900 text-rose-200 math-box text-center text-lg sm:text-xl">(−36) : (−4) + (−2)<sup>4</sup> − 5 · (−3)</div>`,
+          hint: "Fíjate bien: (−36):(−4) = +9; (−2)⁴ = +16 (exponente par); y −5·(−3) = +15.",
+          answers: ["40"],
+          formatHint: "Número entero"
+        }
+      },
+      {
+        id: 11,
+        dayNum: 17,
+        weekday: "Jueves",
+        dateLabel: "Jueves 17 de diciembre",
+        isoDate: "2026-12-17",
+        topic: 3,
+        icon: "🥤",
+        secretChar: "T",
+        wordBreakAfter: false,
+        "1ESO": {
+          title: "Chocolate caliente para la fiesta",
+          context: "División de fracciones / capacidad",
+          question: `Tenemos una olla con <strong>6 litros</strong> de chocolate caliente y queremos servirlo en vasos de ${frac(1, 4)} de litro cada uno. ¿Cuántos <strong>vasos</strong> completos podemos llenar?`,
+          hint: "Dividir 6 entre 1/4 equivale a multiplicar 6 por 4.",
+          answers: ["24"],
+          formatHint: "Número de vasos"
+        },
+        "2ESO": {
+          title: "Cadena de fracciones navideñas",
+          context: "Multiplicación y suma de fracciones",
+          question: `Calcula y expresa el resultado como <strong>fracción irreducible</strong>:<br><div class="mt-3 p-3 rounded-xl bg-slate-900 text-emerald-200 math-box text-center text-lg sm:text-xl">${frac(3, 4)} · ${frac(8, 9)} + ${frac(1, 3)}</div>`,
+          hint: "Multiplica primero en línea (3·8)/(4·9) = 24/36, simplifica a 2/3 y súmale 1/3.",
+          answers: ["1", "3/3"],
+          formatHint: "Número entero o fracción irreducible"
+        }
+      },
+      {
+        id: 12,
+        dayNum: 18,
+        weekday: "Viernes",
+        dateLabel: "Viernes 18 de diciembre",
+        isoDate: "2026-12-18",
+        topic: 4,
+        icon: "📈",
+        secretChar: "E",
+        wordBreakAfter: false,
+        "1ESO": {
+          title: "Traduciendo mensajes del Polo Norte",
+          context: "Iniciación al lenguaje algebraico",
+          question: `Si llamamos <strong class="math-box text-amber-200">x</strong> al número de caramelos que tiene un elfo, escribe en lenguaje algebraico: <em>«El doble de sus caramelos aumentado en 7 unidades»</em>.`,
+          hint: "El doble de x se escribe 2x, y aumentado en 7 significa sumarle 7.",
+          answers: ["2x+7", "7+2x", "2*x+7"],
+          formatHint: "Expresión algebraica (ej. 2x+7)"
+        },
+        "2ESO": {
+          title: "Subida de precio en temporada alta",
+          context: "Aumentos porcentuales",
+          question: `Una escapada rural al interior de Alicante costaba <strong>80 €</strong> en noviembre, pero en diciembre su precio ha aumentado un <strong>15 %</strong>. ¿Cuántos <strong>euros</strong> cuesta ahora?`,
+          hint: "Calcula el 15 % de 80 € (el 10 % es 8 € y el 5 % es 4 €, así que el 15 % son 12 €) y súmalo a los 80 € iniciales.",
+          answers: ["92", "92€", "92 €"],
+          formatHint: "Precio final en euros"
+        }
+      },
+      {
+        id: 13,
+        dayNum: 21,
+        weekday: "Lunes",
+        dateLabel: "Lunes 21 de diciembre",
+        isoDate: "2026-12-21",
+        topic: 3,
+        icon: "🥧",
+        secretChar: "S",
+        wordBreakAfter: false,
+        "1ESO": {
+          title: "Pastissets de boniato en familia",
+          context: "Operaciones con números decimales",
+          question: `Compramos <strong>3 bandejas</strong> de pastissets de boniato a <strong>4,25 €</strong> cada bandeja y pagamos con un billete de <strong>20 €</strong>. ¿Cuántos <strong>euros</strong> nos devuelven?`,
+          hint: "Multiplica primero 3 × 4,25 = 12,75 € y después resta 20 − 12,75.",
+          answers: ["7.25", "7,25", "7.25€", "7,25€"],
+          formatHint: "Euros devueltos (ej. 7,25)"
+        },
+        "2ESO": {
+          title: "Reparto de presupuestos navideños",
+          context: "Fracciones encadenadas",
+          question: `De los <strong>120 €</strong> recaudados para la fiesta de clase, gastamos ${frac(2, 5)} en decoración y ${frac(1, 4)} del total en comida. ¿Cuántos <strong>euros</strong> nos quedan todavía disponibles?`,
+          hint: "Calcula 2/5 de 120 (son 48 €) y 1/4 de 120 (son 30 €). Súmalos y réstalos de 120 €.",
+          answers: ["42", "42€", "42 €"],
+          formatHint: "Euros restantes"
+        }
+      },
+      {
+        id: 14,
+        dayNum: 22,
+        weekday: "Martes",
+        dateLabel: "Martes 22 de diciembre",
+        isoDate: "2026-12-22",
+        topic: 4,
+        icon: "👑",
+        secretChar: "!",
+        wordBreakAfter: false,
+        "1ESO": {
+          title: "Gran Reto Final antes de las vacaciones",
+          context: "Desafío combinando los 4 temas",
+          question: `Último día de clase antes de Navidad. Resuelve esta cadena para abrir el cofre final:<br><div class="mt-3 p-3 rounded-xl bg-slate-900 text-amber-200 math-box text-center text-lg sm:text-xl">2<sup>3</sup> + (−5) + ${frac(1, 2)} de 14</div>`,
+          hint: "Calcula por partes: 2³ = 8; súmale (−5) para obtener 3; y súmale la mitad de 14 (que es 7).",
+          answers: ["10"],
+          formatHint: "Número final del cofre"
+        },
+        "2ESO": {
+          title: "Gran Reto Final de la Cabalgata",
+          context: "Ecuación lineal sencilla y repaso global",
+          question: `Para abrir el cofre de los Reyes Magos, averigua el valor de <strong class="math-box text-amber-200">x</strong> en esta igualdad:<br><div class="mt-3 p-3 rounded-xl bg-slate-900 text-amber-200 math-box text-center text-lg sm:text-xl">3x − 7 = 2x + 5</div>`,
+          hint: "Agrupa los términos con x a la izquierda (3x − 2x) y los números a la derecha (5 + 7).",
+          answers: ["12", "x=12"],
+          formatHint: "Valor de x"
+        }
+      }
+    ];
+
+    // =========================================================================
+    // ESTADO DE LA APLICACIÓN Y ALMACENAMIENTO LOCAL
+    // =========================================================================
+    const STORAGE_KEY = "adviento_mates_cv_2026_v1";
+    const TEACHER_ACCESS_CODE = "240475";
+
+    let state = {
+      course: "1ESO",          // "1ESO" | "2ESO"
+      teacherMode: false,      // Arranca siempre en Modo Aula por seguridad
+      completed: {
+        "1ESO": [],
+        "2ESO": []
+      },
+      activeDayId: null
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed.course === "1ESO" || parsed.course === "2ESO") {
+            state.course = parsed.course;
+          }
+          if (parsed.completed && Array.isArray(parsed.completed["1ESO"]) && Array.isArray(parsed.completed["2ESO"])) {
+            state.completed = parsed.completed;
+          }
+        }
+      } catch (e) {
+        console.warn("No se pudo leer localStorage:", e);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          course: state.course,
+          completed: state.completed
+        }));
+      } catch (e) {
+        console.warn("No se pudo guardar en localStorage:", e);
+      }
+    }
+
+    // Devuelve fecha actual en formato YYYY-MM-DD (zona local)
+    function getTodayISO() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, "0");
+      const d = String(now.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    // Determina si una casilla está desbloqueada según Modo Docente o fecha real
+    function isDayUnlocked(dayObj) {
+      if (state.teacherMode) return true;
+      const todayISO = getTodayISO();
+      return todayISO >= dayObj.isoDate;
+    }
+
+    function isDayToday(dayObj) {
+      return getTodayISO() === dayObj.isoDate;
+    }
+
+    // =========================================================================
+    // RENDERIZADO DE LA INTERFAZ
+    // =========================================================================
+    function renderAll() {
+      updateCourseButtons();
+      updateTeacherSwitch();
+      updateDateBadge();
+      renderSecretCode();
+      renderCalendarGrid();
+    }
+
+    function updateCourseButtons() {
+      const btn1 = document.getElementById("btnCourse1");
+      const btn2 = document.getElementById("btnCourse2");
+      const badge = document.getElementById("courseBadge");
+
+      if (state.course === "1ESO") {
+        btn1.className = "px-4 py-2 rounded-xl text-sm font-extrabold bg-gradient-to-r from-amber-400 to-yellow-300 text-slate-950 shadow-md transition-all cursor-pointer";
+        btn2.className = "px-4 py-2 rounded-xl text-sm font-bold text-slate-300 hover:text-white transition-all cursor-pointer";
+        badge.textContent = "1.º ESO";
+      } else {
+        btn2.className = "px-4 py-2 rounded-xl text-sm font-extrabold bg-gradient-to-r from-emerald-400 to-teal-300 text-slate-950 shadow-md transition-all cursor-pointer";
+        btn1.className = "px-4 py-2 rounded-xl text-sm font-bold text-slate-300 hover:text-white transition-all cursor-pointer";
+        badge.textContent = "2.º ESO";
+      }
+    }
+
+    function updateTeacherSwitch() {
+      const btn = document.getElementById("btnToggleTeacher");
+      const knob = document.getElementById("teacherKnob");
+      const label = document.getElementById("modeLabel");
+      const bannerText = document.getElementById("modeBannerText");
+
+      btn.setAttribute("aria-checked", String(state.teacherMode));
+      if (state.teacherMode) {
+        btn.classList.remove("bg-slate-600");
+        btn.classList.add("bg-amber-400");
+        knob.classList.remove("translate-x-0");
+        knob.classList.add("translate-x-5");
+        label.textContent = "Modo Docente (Todo abierto)";
+        label.classList.add("text-amber-200");
+        bannerText.innerHTML = `<strong>Modo Docente activado:</strong> Todas las casillas de diciembre 2026 están desbloqueadas para que puedas revisarlas o proyectarlas en cualquier momento.`;
+      } else {
+        btn.classList.add("bg-slate-600");
+        btn.classList.remove("bg-amber-400");
+        knob.classList.add("translate-x-0");
+        knob.classList.remove("translate-x-5");
+        label.textContent = "Modo Aula (por fecha)";
+        label.classList.remove("text-amber-200");
+        bannerText.innerHTML = `<strong>Calendario Escolar Diciembre 2026 (CV):</strong> Incluye los 14 días lectivos (puente del 7 y 8 de diciembre festivo). Activa el <strong>Modo Docente</strong> arriba si quieres probar todas las casillas hoy.`;
+      }
+    }
+
+    function updateDateBadge() {
+      const badge = document.getElementById("simulatedDateBadge");
+      const now = new Date();
+      const formatter = new Intl.DateTimeFormat("es-ES", {
+        day: "numeric",
+        month: "short",
+        year: "numeric"
+      });
+      badge.textContent = `Hoy: ${formatter.format(now)}`;
+    }
+
+    function renderSecretCode() {
+      const container = document.getElementById("secretCodeContainer");
+      const progressText = document.getElementById("progressText");
+      const victoryBanner = document.getElementById("finalVictoryBanner");
+
+      const completedList = state.completed[state.course] || [];
+      progressText.textContent = `${completedList.length} / ${ADVENT_DAYS.length} retos completados`;
+
+      container.innerHTML = "";
+
+      ADVENT_DAYS.forEach((day) => {
+        const isDone = completedList.includes(day.id);
+        const slot = document.createElement("div");
+        slot.title = isDone
+          ? `Día ${day.dayNum} dic. completado: letra "${day.secretChar}"`
+          : `Día ${day.dayNum} dic. pendiente`;
+
+        slot.className = isDone
+          ? "w-8 h-9 sm:w-9 sm:h-10 rounded-xl bg-gradient-to-b from-amber-300 to-amber-500 text-slate-950 font-mono font-extrabold text-base sm:text-lg flex items-center justify-center shadow-md border border-yellow-200"
+          : "w-8 h-9 sm:w-9 sm:h-10 rounded-xl bg-slate-800/90 text-slate-500 font-mono font-bold text-sm flex items-center justify-center border border-slate-700";
+
+        slot.textContent = isDone ? day.secretChar : "?";
+        container.appendChild(slot);
+
+        // Separador visual entre palabras ("BON" / "NADAL" / "MATES!")
+        if (day.wordBreakAfter) {
+          const spacer = document.createElement("div");
+          spacer.className = "w-2 sm:w-3";
+          container.appendChild(spacer);
+        }
+      });
+
+      if (completedList.length === ADVENT_DAYS.length) {
+        victoryBanner.classList.remove("hidden");
+      } else {
+        victoryBanner.classList.add("hidden");
+      }
+    }
+
+    function renderCalendarGrid() {
+      const grid = document.getElementById("calendarGrid");
+      const completedList = state.completed[state.course] || [];
+      grid.innerHTML = "";
+
+      ADVENT_DAYS.forEach((day) => {
+        const unlocked = isDayUnlocked(day);
+        const completed = completedList.includes(day.id);
+        const isToday = isDayToday(day);
+        const topicInfo = TOPIC_META[day.topic];
+        const challengeData = day[state.course];
+
+        const card = document.createElement("button");
+        card.type = "button";
+
+        let cardClasses =
+          "advent-card relative text-left rounded-3xl p-5 border flex flex-col justify-between min-h-[185px] focus:outline-none ";
+
+        if (completed) {
+          cardClasses +=
+            "bg-gradient-to-br from-emerald-950/90 via-slate-900/95 to-slate-900 border-emerald-400/70 shadow-lg shadow-emerald-950/30 cursor-pointer";
+        } else if (unlocked) {
+          cardClasses += `bg-slate-900/90 ${topicInfo.accentBorder} shadow-xl cursor-pointer ${
+            isToday ? "today-highlight ring-2 ring-amber-400/70" : ""
+          }`;
+        } else {
+          cardClasses +=
+            "locked bg-slate-900/45 border-slate-800/90 opacity-75 cursor-not-allowed";
+        }
+
+        card.className = cardClasses;
+
+        if (unlocked) {
+          card.onclick = () => openChallengeModal(day.id);
+        } else {
+          card.onclick = () => showLockedToast(day);
+        }
+
+        // Estado visual superior derecho
+        let statusBadgeHTML = "";
+        if (completed) {
+          statusBadgeHTML = `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs font-bold">✓ Clave: ${day.secretChar}</span>`;
+        } else if (unlocked) {
+          statusBadgeHTML = isToday
+            ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-400 text-slate-950 text-xs font-extrabold">★ ¡Hoy!</span>`
+            : `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-800 border border-slate-600 text-slate-200 text-xs font-semibold">Abrir reto</span>`;
+        } else {
+          statusBadgeHTML = `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-800/80 border border-slate-700 text-slate-400 text-xs font-medium">🔒 ${day.dayNum} dic.</span>`;
+        }
+
+        card.innerHTML = `
+          <div>
+            <div class="flex items-start justify-between gap-2 mb-3">
+              <div>
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 block">${day.weekday}</span>
+                <span class="text-3xl font-extrabold text-white leading-none">${day.dayNum} <span class="text-sm font-semibold text-slate-400">dic</span></span>
+              </div>
+              ${statusBadgeHTML}
+            </div>
+
+            <div class="mt-2">
+              <span class="inline-block px-2.5 py-0.5 rounded-lg text-[11px] font-bold ${topicInfo.badgeClass} mb-2">
+                ${topicInfo.shortName}
+              </span>
+              <h3 class="text-sm sm:text-base font-bold text-slate-100 line-clamp-2 leading-snug">
+                ${unlocked ? challengeData.title : "Casilla bloqueada hasta su fecha"}
+              </h3>
+            </div>
+          </div>
+
+          <div class="mt-4 pt-3 border-t border-slate-800/80 flex items-center justify-between text-xs">
+            <span class="text-slate-400 truncate max-w-[75%]">
+              ${unlocked ? challengeData.context : `Se abre el ${day.weekday.toLowerCase()} ${day.dayNum}/12/2026`}
+            </span>
+            <span class="text-lg" aria-hidden="true">${unlocked ? day.icon : "❄️"}</span>
+          </div>
+        `;
+
+        grid.appendChild(card);
+      });
+    }
+
+    // =========================================================================
+    // INTERACCIONES DE CONTROLES Y MODALES
+    // =========================================================================
+    function setCourse(course) {
+      state.course = course;
+      saveState();
+      renderAll();
+    }
+
+    function toggleTeacherMode() {
+      if (state.teacherMode) {
+        state.teacherMode = false;
+        renderAll();
+      } else {
+        openTeacherPinModal();
+      }
+    }
+
+    function openTeacherPinModal() {
+      const modal = document.getElementById("teacherPinModal");
+      const input = document.getElementById("teacherPinInput");
+      const errorBox = document.getElementById("teacherPinError");
+      input.value = "";
+      errorBox.classList.add("hidden");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+      setTimeout(() => input.focus(), 60);
+    }
+
+    function closeTeacherPinModal() {
+      const modal = document.getElementById("teacherPinModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function submitTeacherPin(event) {
+      event.preventDefault();
+      const input = document.getElementById("teacherPinInput");
+      const errorBox = document.getElementById("teacherPinError");
+      if (input.value.trim() === TEACHER_ACCESS_CODE) {
+        state.teacherMode = true;
+        closeTeacherPinModal();
+        renderAll();
+      } else {
+        errorBox.classList.remove("hidden");
+        input.select();
+      }
+    }
+
+    function showLockedToast(day) {
+      // Aviso no intrusivo en pantalla sin usar alert()
+      const banner = document.getElementById("modeBanner");
+      const bannerText = document.getElementById("modeBannerText");
+      banner.classList.remove("bg-indigo-950/60", "border-indigo-500/30");
+      banner.classList.add("bg-amber-950/80", "border-amber-400/60");
+      bannerText.innerHTML = `🔒 La casilla del <strong>${day.dateLabel}</strong> aún no ha llegado. Si eres profe y quieres abrirla ya, activa el <strong>Modo Docente</strong> arriba a la derecha.`;
+
+      setTimeout(() => {
+        banner.classList.add("bg-indigo-950/60", "border-indigo-500/30");
+        banner.classList.remove("bg-amber-950/80", "border-amber-400/60");
+        updateTeacherSwitch();
+      }, 4200);
+    }
+
+    function openChallengeModal(dayId) {
+      const day = ADVENT_DAYS.find((d) => d.id === dayId);
+      if (!day) return;
+
+      state.activeDayId = dayId;
+      const challenge = day[state.course];
+      const topicInfo = TOPIC_META[day.topic];
+      const isAlreadyCompleted = (state.completed[state.course] || []).includes(dayId);
+
+      document.getElementById("modalDateBadge").textContent = day.dateLabel;
+      const topicBadge = document.getElementById("modalTopicBadge");
+      topicBadge.textContent = topicInfo.name;
+      topicBadge.className = `px-3 py-1 rounded-xl text-xs sm:text-sm font-bold ${topicInfo.badgeClass}`;
+
+      document.getElementById("modalLevelBadge").textContent =
+        state.course === "1ESO" ? "1.º ESO" : "2.º ESO";
+      document.getElementById("modalIcon").textContent = day.icon;
+      document.getElementById("modalTitle").textContent = challenge.title;
+      document.getElementById("modalContext").textContent = challenge.context;
+      document.getElementById("modalQuestion").innerHTML = challenge.question;
+      // Resetear pista y mostrar solución solo si está activo el Modo Docente
+      const hintBox = document.getElementById("hintBox");
+      hintBox.classList.add("hidden");
+      hintBox.innerHTML = state.teacherMode
+        ? `${challenge.hint}<div class="mt-2 pt-2 border-t border-amber-500/30 text-amber-300 font-mono text-xs">🔑 Solución docente: <strong>${challenge.answers[0]}</strong> · Clave: <strong>${day.secretChar}</strong></div>`
+        : challenge.hint;
+      document.getElementById("hintBtnText").textContent = "Ver Pista del Elfo";
+
+      // Resetear input y feedback
+      const input = document.getElementById("answerInput");
+      const feedback = document.getElementById("feedbackBox");
+      input.value = isAlreadyCompleted ? challenge.answers[0] : "";
+
+      if (isAlreadyCompleted) {
+        feedback.className =
+          "mt-4 p-4 rounded-2xl border bg-emerald-950/70 border-emerald-500/50 text-emerald-200 text-sm sm:text-base font-medium";
+        feedback.innerHTML = `✅ <strong>¡Reto ya superado!</strong> Habéis desbloqueado la clave <span class="inline-block px-2 py-0.5 mx-1 rounded bg-amber-400 text-slate-950 font-mono font-extrabold">${day.secretChar}</span> para el mensaje secreto.`;
+        feedback.classList.remove("hidden");
+      } else {
+        feedback.classList.add("hidden");
+      }
+
+      const modal = document.getElementById("challengeModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+
+      setTimeout(() => {
+        input.focus();
+      }, 80);
+    }
+
+    function closeChallengeModal() {
+      const modal = document.getElementById("challengeModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+      state.activeDayId = null;
+    }
+
+    function toggleHint() {
+      const hintBox = document.getElementById("hintBox");
+      const btnText = document.getElementById("hintBtnText");
+      const isHidden = hintBox.classList.contains("hidden");
+      if (isHidden) {
+        hintBox.classList.remove("hidden");
+        btnText.textContent = "Ocultar Pista del Elfo";
+      } else {
+        hintBox.classList.add("hidden");
+        btnText.textContent = "Ver Pista del Elfo";
+      }
+    }
+
+    // Normaliza respuestas del alumnado (espacios, mayúsculas, signo menos unicode, comas/puntos)
+    function normalizeAnswer(str) {
+      return String(str)
+        .trim()
+        .toLowerCase()
+        .replace(/\s+/g, "")
+        .replace(/−/g, "-")
+        .replace(/,/g, ".");
+    }
+
+    function checkAnswer(event) {
+      event.preventDefault();
+      if (!state.activeDayId) return;
+
+      const day = ADVENT_DAYS.find((d) => d.id === state.activeDayId);
+      const challenge = day[state.course];
+      const userRaw = document.getElementById("answerInput").value;
+      const feedback = document.getElementById("feedbackBox");
+
+      if (!userRaw.trim()) {
+        feedback.className =
+          "mt-4 p-4 rounded-2xl border bg-amber-950/60 border-amber-500/40 text-amber-200 text-sm sm:text-base font-medium";
+        feedback.textContent = "✏️ Escribe primero una respuesta en el recuadro antes de comprobar.";
+        feedback.classList.remove("hidden");
+        return;
+      }
+
+      const normalizedUser = normalizeAnswer(userRaw);
+      const isCorrect = challenge.answers.some(
+        (valid) => normalizeAnswer(valid) === normalizedUser
+      );
+
+      if (isCorrect) {
+        if (!state.completed[state.course].includes(day.id)) {
+          state.completed[state.course].push(day.id);
+          saveState();
+        }
+        renderSecretCode();
+        renderCalendarGrid();
+
+        feedback.className =
+          "mt-4 p-4 rounded-2xl border bg-emerald-950/80 border-emerald-400/60 text-emerald-100 text-sm sm:text-base font-medium";
+        feedback.innerHTML = `🎉 <strong>¡Respuesta correcta!</strong> Habéis desbloqueado la letra clave <span class="inline-block px-2.5 py-0.5 mx-1 rounded-lg bg-amber-400 text-slate-950 font-mono font-extrabold text-lg">${day.secretChar}</span> del Código Secreto de Navidad.`;
+        feedback.classList.remove("hidden");
+      } else {
+        feedback.className =
+          "mt-4 p-4 rounded-2xl border bg-rose-950/75 border-rose-500/50 text-rose-200 text-sm sm:text-base font-medium";
+        feedback.innerHTML = `❌ <strong>No es exacto todavía.</strong> Revisad los signos, la jerarquía de operaciones o si la fracción se puede simplificar. ¡Podéis usar la <em>Pista del Elfo</em>!`;
+        feedback.classList.remove("hidden");
+      }
+    }
+
+    // Gestión del modal de reinicio de progreso
+    function openResetModal() {
+      document.getElementById("resetCourseName").textContent =
+        state.course === "1ESO" ? "1.º ESO" : "2.º ESO";
+      const modal = document.getElementById("resetModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closeResetModal() {
+      const modal = document.getElementById("resetModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function confirmResetProgress() {
+      state.completed[state.course] = [];
+      saveState();
+      closeResetModal();
+      renderAll();
+    }
+
+    // Cerrar modales con tecla Escape o clic fuera
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        closeChallengeModal();
+        closeResetModal();
+        closeTeacherPinModal();
+      }
+    });
+
+    document.getElementById("challengeModal").addEventListener("click", (e) => {
+      if (e.target.id === "challengeModal") closeChallengeModal();
+    });
+
+    document.getElementById("resetModal").addEventListener("click", (e) => {
+      if (e.target.id === "resetModal") closeResetModal();
+    });
+
+    document.getElementById("teacherPinModal").addEventListener("click", (e) => {
+      if (e.target.id === "teacherPinModal") closeTeacherPinModal();
+    });
+
+    // Generar copos de nieve suaves en el fondo
+    function initSnow() {
+      const container = document.getElementById("snowContainer");
+      const flakes = ["❄", "❅", "❆", "•"];
+      const count = 24;
+      for (let i = 0; i < count; i++) {
+        const span = document.createElement("span");
+        span.className = "snowflake";
+        span.textContent = flakes[i % flakes.length];
+        span.style.left = `${Math.random() * 100}%`;
+        span.style.fontSize = `${10 + Math.random() * 14}px`;
+        span.style.animationDuration = `${10 + Math.random() * 14}s`;
+        span.style.animationDelay = `${-Math.random() * 15}s`;
+        container.appendChild(span);
+      }
+    }
+
+    // Inicialización al cargar la página
+    window.addEventListener("DOMContentLoaded", () => {
+      loadState();
+      initSnow();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
